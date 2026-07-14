@@ -1,54 +1,106 @@
-# Lebenslauf-Zeitschiene
+# Lebenslauf-Zeitschiene für Google Sites
 
-## Starten
+Dieses Paket enthält zwei Ansichten:
 
-Da der Browser die TSV-Datei über `fetch()` lädt, sollte die Seite über einen kleinen lokalen Webserver geöffnet werden.
+- `index.html`: vollständige Vorschauseite mit Überschrift
+- `timeline.html`: reduzierte Einbettungsseite nur mit der Zeitschiene
 
-```bash
-cd lebenslauf-zeitschiene
-python3 -m http.server 8080
-```
+Für Google Sites verwendest du **`timeline.html`**.
 
-Danach im Browser öffnen:
+## Ordnerstruktur
 
 ```text
-http://localhost:8080
+lebenslauf-zeitschiene-google-sites/
+├── index.html
+├── timeline.html
+├── styles.css
+├── script.js
+├── data/
+│   └── timeline.tsv
+└── images/
+    ├── Logo_Amenti.png
+    └── ...
 ```
 
-## Daten aktualisieren
+## Auf GitHub Pages aktualisieren
 
-Nur `data/timeline.tsv` bearbeiten. Erwartete Spalten:
+1. Entpacke das ZIP.
+2. Lade alle Dateien und Ordner in dein bestehendes GitHub-Repository.
+3. Lege deine Bilddateien im Ordner `images/` ab. Bereits vorhandene Bilder beim Aktualisieren nicht löschen.
+4. Warte, bis GitHub Pages die Änderungen veröffentlicht hat.
+
+Die Einbettungsadresse lautet anschließend ungefähr:
+
+```text
+https://DEIN-BENUTZERNAME.github.io/DEIN-REPOSITORY/timeline.html
+```
+
+## In Google Sites einbetten
+
+1. Google Sites öffnen.
+2. `Einfügen` → `Einbetten` → `URL`.
+3. Die URL zu `timeline.html` einfügen.
+4. Das Element auf die volle verfügbare Breite ziehen.
+5. Die Höhe so einstellen, dass keine innere vertikale Scrollleiste erscheint.
+6. Google Site veröffentlichen.
+
+## TSV aktualisieren
+
+Bearbeite nur `data/timeline.tsv`.
+
+Erwartete Spalten:
 
 ```text
 Column  ID  Type  CompanyName  CompanyShort  Start  End  Description  Images  URL
 ```
 
-- `CompanyName`: vollständiger Firmen-/Institutionsname für den Hover
-- `CompanyShort`: kurzer Name im Balken; wird bei Bedarf zusätzlich mit `…` gekürzt
-- `Start` und `End`: `YYYY-MM-DD`
-- leeres `End`: wird als „heute“ behandelt
-- `Images`: ein Bilddateiname; ältere Dateien mit `|` werden unterstützt, verwendet wird das erste Bild
-- Bilddateien: in `images/` ablegen
-- `URL`: optionale externe Zieladresse; `https://` wird bei Bedarf ergänzt
+- `CompanyName`: vollständiger Name im Hover
+- `CompanyShort`: kurzer Name auf dem Balken
+- `Start`, `End`: Format `YYYY-MM-DD`
+- leeres `End`: wird als `heute` behandelt
+- `Images`: genau ein Bilddateiname; ältere Werte mit `|` funktionieren, verwendet wird nur das erste Bild
+- `URL`: unsichtbares Linkziel für Bild und Firmenname; `https://` wird automatisch ergänzt
 
 ## Verhalten
 
-- Bei Überlappungen steht der Eintrag mit dem neuesten Enddatum links.
-- Das Hover-Popover bleibt beim Wechsel vom Balken zum Popover kurz geöffnet.
-- Ein Klick auf den Balken fixiert das Popover, bis außerhalb geklickt oder `Esc` gedrückt wird.
-- Bild und vollständiger Firmenname öffnen bei vorhandener URL einen neuen Tab.
-- Das Popover überdeckt bewusst einen Teil des Balkens; der linke Namensstreifen bleibt sichtbar.
+- Neueste Daten stehen oben.
+- Balkenlängen entsprechen dem Zeitraum.
+- Alle Balken haben dieselbe Breite.
+- Bei Überschneidungen liegt der Eintrag mit dem neuesten Enddatum weiter links.
+- Das Popover bleibt beim Wechsel vom Balken zum Popover geöffnet.
+- Ein Klick auf einen Balken fixiert das Popover; `Esc` oder ein Klick außerhalb schließt es.
+- Bild und Firmenname öffnen die URL in einem neuen Tab.
+- Das Popover beginnt leicht rechts vom linken Namensstreifen des Balkens.
 
-## Typografie anpassen
+## Gestaltung ändern
 
-Alle Schriftdefinitionen stehen am Anfang von `styles.css` unter `:root`:
+Alle wichtigen Einstellungen stehen am Anfang von `styles.css` in `:root`, unter anderem:
 
-- Firmenname auf Balken
-- Hover generell
-- Hover-Firmenname
-- Hover-Zeitraum
-- Hover-Beschreibung
+- Balkenbreite und Abstände
+- Pixel pro Monat und damit die Gesamthöhe
+- Farben nach Typ
+- Firmenname auf dem Balken
+- Hover-Schrift generell
+- Firmenname, Zeitraum und Beschreibung im Hover
+- Popover-Breite und sichtbarer Namensstreifen
 
-## Farben
+## Lokal testen
 
-Die fünf Typfarben sind ebenfalls zentral unter `:root` definiert.
+Die TSV-Datei wird mit `fetch()` geladen. Starte daher einen lokalen Webserver:
+
+```bash
+cd lebenslauf-zeitschiene-google-sites
+python3 -m http.server 8080
+```
+
+Vollansicht:
+
+```text
+http://localhost:8080/index.html
+```
+
+Einbettungsansicht:
+
+```text
+http://localhost:8080/timeline.html
+```

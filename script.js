@@ -7,24 +7,26 @@
     yearStep: 2,
     topPaddingMonths: 2,
     bottomPaddingMonths: 1,
-    compactBarHeight: 58,
-    hoverCloseDelayMs: 320,
+    hoverCloseDelayMs: 260,
   };
 
   const timeline = document.querySelector("#timeline");
-  const timelineStatus = document.querySelector("#timelineStatus");
   const timelineScroll = document.querySelector("#timelineScroll");
+  const timelineStatus = document.querySelector("#timelineStatus");
   const popover = document.querySelector("#timelinePopover");
-  const popoverImages = document.querySelector("#popoverImages");
+  const popoverImageLink = document.querySelector("#popoverImageLink");
+  const popoverImage = document.querySelector("#popoverImage");
+  const popoverImagePlaceholder = document.querySelector("#popoverImagePlaceholder");
   const popoverCompanyLink = document.querySelector("#popoverCompanyLink");
   const popoverPeriod = document.querySelector("#popoverPeriod");
   const popoverDescription = document.querySelector("#popoverDescription");
 
-  let activeBar = null;
-  let isPinned = false;
-  let resizeFrame = null;
-  let hideTimer = null;
   let records = [];
+  let activeBar = null;
+  let activeItem = null;
+  let isPinned = false;
+  let hideTimer = null;
+  let resizeFrame = null;
 
   init().catch((error) => {
     console.error(error);
@@ -38,8 +40,7 @@
     }
 
     const text = await response.text();
-    const parsedRows = parseDelimited(text, "\t");
-    records = normalizeRecords(parsedRows);
+    records = normalizeRecords(parseDelimited(text, "\t"));
 
     if (!records.length) {
       throw new Error("Die TSV-Datei enthält keine gültigen Einträge.");
@@ -53,18 +54,14 @@
     return rows
       .map((row, index) => {
         const start = parseDate(row.Start);
-        const end = row.End?.trim() ? parseDate(row.End) : new Date();
+        const isCurrent = !row.End?.trim();
+        const end = isCurrent ? new Date() : parseDate(row.End);
         const companyName = (row.CompanyFullname || row.CompanyName || "").trim();
-        const companyShort = (
-          row.CompanyShort
-          || row.CompanyShortname
-          || row.CompanyShortName
-          || row.ShortName
-          || companyName
-        ).trim();
-        const image = (row.Image || row.Images || "")
-          .split("|")[0]
-          .trim();
+        const companyShort = (row.CompanyShort || companyName).trim();
+        const image = (row.Images || row.Image || "")
+          .split("|")
+          .map((name) => name.trim())
+          .find(Boolean) || "";
 
         if (!start || !end || !companyName) {
           console.warn("Ungültiger Datensatz übersprungen:", row);
@@ -76,13 +73,14 @@
           column: Math.max(1, Number.parseInt(row.Column, 10) || 1),
           type: (row.Type || "").trim(),
           companyName,
-          companyShort: companyShort || companyName,
+          companyShort,
           start,
           end,
-          isCurrent: !row.End?.trim(),
+          isCurrent,
           description: (row.Description || "").trim(),
           image,
-          url: normalizeExternalUrl(row.URL),
+          url: normalizeUrl(row.URL),
+          track: 0,
         };
       })
       .filter(Boolean)
@@ -90,6 +88,8 @@
   }
 
   function renderTimeline(items) {
+    closePopover();
+
     const styles = getComputedStyle(document.documentElement);
     const pixelsPerMonth = cssNumber(styles, "--timeline-pixels-per-month", 5.5);
     const barMinWidth = cssNumber(styles, "--timeline-bar-min-width", 72);
@@ -97,12 +97,12 @@
     const trackGap = cssNumber(styles, "--timeline-track-gap", 5);
     const columnGap = cssNumber(styles, "--timeline-column-gap", 11);
     const axisWidth = cssNumber(styles, "--timeline-axis-width", 62);
+    const minBarHeight = cssNumber(styles, "--timeline-min-bar-height", 18);
 
     const earliestStart = new Date(Math.min(...items.map((item) => item.start.getTime())));
     const latestEnd = new Date(Math.max(...items.map((item) => item.end.getTime()), Date.now()));
     const bottomDate = addMonths(startOfYear(earliestStart), -CONFIG.bottomPaddingMonths);
     const topDate = addMonths(latestEnd, CONFIG.topPaddingMonths);
-
     const topMonth = dateToMonthValue(topDate);
     const bottomMonth = dateToMonthValue(bottomDate);
     const timelineHeight = Math.ceil((topMonth - bottomMonth) * pixelsPerMonth);
@@ -114,8 +114,8 @@
     const fixedHorizontalSpace = axisWidth
       + columnGap * (columnGroups.length + 1)
       + trackGap * internalTrackGaps;
-    const widthThatFillsViewport = (scrollWidth - fixedHorizontalSpace) / Math.max(1, totalTracks);
-    const barWidth = clamp(widthThatFillsViewport, barMinWidth, barMaxWidth);
+    const fillWidth = (scrollWidth - fixedHorizontalSpace) / Math.max(1, totalTracks);
+    const barWidth = clamp(fillWidth, barMinWidth, barMaxWidth);
 
     timeline.style.setProperty("--timeline-computed-bar-width", `${barWidth}px`);
 
@@ -124,11 +124,11 @@
 
     columnGroups.forEach((group, groupIndex) => {
       group.items.forEach((item) => {
-        const x = xCursor + item.track * (barWidth + trackGap);
-        xPositions.set(item.id, x);
+        xPositions.set(item.id, xCursor + item.track * (barWidth + trackGap));
       });
 
-      const groupWidth = group.trackCount * barWidth + Math.max(0, group.trackCount - 1) * trackGap;
+      const groupWidth = group.trackCount * barWidth
+        + Math.max(0, group.trackCount - 1) * trackGap;
       xCursor += groupWidth;
 
       if (groupIndex < columnGroups.length - 1) {
@@ -138,7 +138,7 @@
 
     const canvasWidth = Math.ceil(xCursor + columnGap);
 
-    timeline.innerHTML = "";
+    timeline.replaceChildren();
     timeline.style.width = `${axisWidth + canvasWidth}px`;
     timeline.style.height = `${timelineHeight}px`;
 
@@ -166,15 +166,11 @@
       const startMonth = dateToMonthValue(item.start);
       const top = Math.max(0, (topMonth - endMonth) * pixelsPerMonth);
       const exactHeight = Math.max(1, (endMonth - startMonth) * pixelsPerMonth);
-      const height = Math.max(exactHeight, cssNumber(styles, "--timeline-min-bar-height", 18));
+      const height = Math.max(exactHeight, minBarHeight);
 
       const bar = document.createElement("button");
       bar.type = "button";
       bar.className = "timeline-bar";
-      if (height < CONFIG.compactBarHeight) {
-        bar.classList.add("timeline-bar--compact");
-      }
-
       bar.dataset.id = item.id;
       bar.dataset.type = item.type;
       bar.setAttribute("aria-label", `${item.companyName}, ${formatPeriod(item)}`);
@@ -195,34 +191,6 @@
     });
   }
 
-  function renderYearScale({ axis, topDate, bottomDate, topMonth, pixelsPerMonth, timelineHeight }) {
-    const firstYear = Math.floor(topDate.getFullYear() / CONFIG.yearStep) * CONFIG.yearStep;
-    const lastYear = Math.ceil(bottomDate.getFullYear() / CONFIG.yearStep) * CONFIG.yearStep;
-
-    for (let year = firstYear; year >= lastYear; year -= CONFIG.yearStep) {
-      const date = new Date(year, 0, 1);
-      const y = (topMonth - dateToMonthValue(date)) * pixelsPerMonth;
-
-      if (y < 0 || y > timelineHeight) continue;
-
-      const label = document.createElement("span");
-      label.className = "timeline__year-label";
-      label.style.top = `${y}px`;
-      label.textContent = String(year);
-      axis.append(label);
-
-      const line = document.createElement("span");
-      line.className = "timeline__grid-line";
-      line.style.top = `${y}px`;
-      timeline.append(line);
-    }
-  }
-
-  /**
-   * Verteilt sich überschneidende Einträge auf parallele Spuren.
-   * Neuere Einträge (höheres Enddatum) werden zuerst verteilt und liegen
-   * dadurch bei einer Überschneidung immer weiter links.
-   */
   function buildTracks(items) {
     const byColumn = new Map();
 
@@ -235,11 +203,18 @@
       .sort(([columnA], [columnB]) => columnA - columnB)
       .map(([column, columnItems]) => {
         const tracks = [];
-        const sorted = [...columnItems].sort((a, b) => (
-          b.end - a.end
-          || b.start - a.start
-          || a.companyName.localeCompare(b.companyName, "de")
-        ));
+
+        /*
+         * Neueste Enddaten werden zuerst verarbeitet und erhalten damit
+         * bei einer Überlappung immer die weiter links liegende Spur.
+         */
+        const sorted = [...columnItems].sort((a, b) => {
+          const endDifference = b.end.getTime() - a.end.getTime();
+          if (endDifference) return endDifference;
+          const startDifference = b.start.getTime() - a.start.getTime();
+          if (startDifference) return startDifference;
+          return a.companyName.localeCompare(b.companyName, "de");
+        });
 
         sorted.forEach((item) => {
           let track = tracks.findIndex((trackItems) => (
@@ -267,14 +242,32 @@
     return a.start < b.end && b.start < a.end;
   }
 
+  function renderYearScale({ axis, topDate, bottomDate, topMonth, pixelsPerMonth, timelineHeight }) {
+    const firstYear = Math.floor(topDate.getFullYear() / CONFIG.yearStep) * CONFIG.yearStep;
+    const lastYear = Math.ceil(bottomDate.getFullYear() / CONFIG.yearStep) * CONFIG.yearStep;
+
+    for (let year = firstYear; year >= lastYear; year -= CONFIG.yearStep) {
+      const date = new Date(year, 0, 1);
+      const y = (topMonth - dateToMonthValue(date)) * pixelsPerMonth;
+      if (y < 0 || y > timelineHeight) continue;
+
+      const label = document.createElement("span");
+      label.className = "timeline__year-label";
+      label.style.top = `${y}px`;
+      label.textContent = String(year);
+      axis.append(label);
+
+      const line = document.createElement("span");
+      line.className = "timeline__grid-line";
+      line.style.top = `${y}px`;
+      timeline.append(line);
+    }
+  }
+
   function bindBarEvents(bar, item) {
     bar.addEventListener("mouseenter", () => {
       cancelScheduledHide();
-      if (!isPinned) showPopover(bar, item);
-    });
-
-    bar.addEventListener("mousemove", () => {
-      if (!isPinned && activeBar === bar) positionPopover(bar);
+      if (!isPinned) openPopover(bar, item);
     });
 
     bar.addEventListener("mouseleave", () => {
@@ -283,7 +276,7 @@
 
     bar.addEventListener("focus", () => {
       cancelScheduledHide();
-      showPopover(bar, item);
+      openPopover(bar, item);
     });
 
     bar.addEventListener("blur", () => {
@@ -293,15 +286,14 @@
     bar.addEventListener("click", (event) => {
       event.stopPropagation();
       cancelScheduledHide();
-      const sameBar = activeBar === bar;
 
-      if (sameBar && isPinned) {
-        hidePopover();
+      if (activeBar === bar && isPinned) {
+        closePopover();
         return;
       }
 
       isPinned = true;
-      showPopover(bar, item);
+      openPopover(bar, item);
     });
   }
 
@@ -311,38 +303,26 @@
       if (!isPinned) scheduleHide();
     });
 
-    popover.addEventListener("focusin", cancelScheduledHide);
-    popover.addEventListener("focusout", (event) => {
-      if (!isPinned && !popover.contains(event.relatedTarget)) scheduleHide();
-    });
-
     document.addEventListener("click", (event) => {
-      if (!isPinned) return;
       if (popover.contains(event.target) || event.target.closest(".timeline-bar")) return;
-      hidePopover();
+      closePopover();
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") hidePopover();
+      if (event.key === "Escape") closePopover();
     });
+
+    timelineScroll.addEventListener("scroll", () => {
+      if (activeBar) positionPopover(activeBar);
+    }, { passive: true });
 
     window.addEventListener("resize", () => {
       window.cancelAnimationFrame(resizeFrame);
-      resizeFrame = window.requestAnimationFrame(() => {
-        hidePopover();
-        renderTimeline(records);
-      });
+      resizeFrame = window.requestAnimationFrame(() => renderTimeline(records));
     });
-
-    timelineScroll.addEventListener("scroll", repositionActivePopover, { passive: true });
-    window.addEventListener("scroll", repositionActivePopover, { passive: true });
   }
 
-  function repositionActivePopover() {
-    if (activeBar) positionPopover(activeBar);
-  }
-
-  function showPopover(bar, item) {
+  function openPopover(bar, item) {
     cancelScheduledHide();
 
     if (activeBar && activeBar !== bar) {
@@ -350,39 +330,65 @@
     }
 
     activeBar = bar;
-    bar.setAttribute("aria-expanded", "true");
+    activeItem = item;
+    activeBar.setAttribute("aria-expanded", "true");
 
-    popoverImages.replaceChildren();
-    if (item.image) {
-      popoverImages.append(createImageTile(item.image, item.companyName, item.url));
-    }
-
+    setPopoverLink(popoverCompanyLink, item.url);
+    setPopoverLink(popoverImageLink, item.url);
     popoverCompanyLink.textContent = item.companyName;
-    configureExternalLink(popoverCompanyLink, item.url);
     popoverPeriod.textContent = formatPeriod(item);
-    popoverDescription.textContent = item.description || "";
-    popoverDescription.hidden = !item.description;
+    popoverDescription.textContent = item.description;
+
+    renderPopoverImage(item);
 
     popover.classList.add("is-visible");
     popover.setAttribute("aria-hidden", "false");
-    positionPopover(bar);
+
+    window.requestAnimationFrame(() => positionPopover(bar));
   }
 
-  function hidePopover() {
-    cancelScheduledHide();
-    if (activeBar) activeBar.setAttribute("aria-expanded", "false");
-    activeBar = null;
-    isPinned = false;
-    popover.classList.remove("is-visible");
-    popover.setAttribute("aria-hidden", "true");
+  function renderPopoverImage(item) {
+    popoverImage.removeAttribute("src");
+    popoverImage.hidden = true;
+    popoverImagePlaceholder.hidden = false;
+    popoverImagePlaceholder.textContent = item.image ? "Bild wird geladen …" : "Kein Bild";
+
+    if (!item.image) return;
+
+    const imageUrl = `${CONFIG.imageBaseUrl}${encodePath(item.image)}`;
+    popoverImage.alt = `${item.companyName}`;
+
+    popoverImage.onload = () => {
+      if (activeItem !== item) return;
+      popoverImage.hidden = false;
+      popoverImagePlaceholder.hidden = true;
+      if (activeBar) positionPopover(activeBar);
+    };
+
+    popoverImage.onerror = () => {
+      if (activeItem !== item) return;
+      popoverImage.hidden = true;
+      popoverImagePlaceholder.hidden = false;
+      popoverImagePlaceholder.textContent = "Bild nicht gefunden";
+    };
+
+    popoverImage.src = imageUrl;
+  }
+
+  function setPopoverLink(element, url) {
+    if (url) {
+      element.href = url;
+      element.setAttribute("aria-disabled", "false");
+    } else {
+      element.removeAttribute("href");
+      element.setAttribute("aria-disabled", "true");
+    }
   }
 
   function scheduleHide() {
     cancelScheduledHide();
     hideTimer = window.setTimeout(() => {
-      if (!isPinned && !popover.matches(":hover") && !popover.contains(document.activeElement)) {
-        hidePopover();
-      }
+      if (!isPinned) closePopover();
     }, CONFIG.hoverCloseDelayMs);
   }
 
@@ -393,29 +399,44 @@
     }
   }
 
-  /**
-   * Das Popover überdeckt bewusst den rechten Teil des Balkens.
-   * Links bleibt ein schmaler Streifen mit dem vertikalen Firmennamen sichtbar.
-   */
+  function closePopover() {
+    cancelScheduledHide();
+    if (activeBar) activeBar.setAttribute("aria-expanded", "false");
+    activeBar = null;
+    activeItem = null;
+    isPinned = false;
+    popover.classList.remove("is-visible");
+    popover.setAttribute("aria-hidden", "true");
+  }
+
   function positionPopover(bar) {
-    const styles = getComputedStyle(document.documentElement);
+    if (!bar || !popover.classList.contains("is-visible")) return;
+
     const margin = 12;
-    const labelReveal = cssNumber(styles, "--popover-bar-label-reveal", 30);
+    const visibleStrip = cssNumber(
+      getComputedStyle(document.documentElement),
+      "--timeline-popover-visible-bar-strip",
+      28,
+    );
     const barRect = bar.getBoundingClientRect();
     const popoverRect = popover.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
 
-    const overlapLeft = barRect.left + Math.min(labelReveal, Math.max(12, barRect.width - 12));
-    const leftOutside = barRect.left - popoverRect.width - margin;
+    /*
+     * Das Popover liegt leicht über dem Balken, beginnt aber erst nach
+     * dem linken Namensstreifen. Falls rechts kein Platz ist, steht es
+     * vollständig links neben dem Balken, damit der Name sichtbar bleibt.
+     */
+    const overlappingLeft = barRect.left + visibleStrip;
+    const fitsOnRight = overlappingLeft + popoverRect.width <= viewportWidth - margin;
+    let left = fitsOnRight
+      ? overlappingLeft
+      : barRect.left - popoverRect.width - margin;
 
-    let left = overlapLeft;
-    if (left + popoverRect.width > viewportWidth - margin && leftOutside >= margin) {
-      left = leftOutside;
-    }
     left = clamp(left, margin, viewportWidth - popoverRect.width - margin);
 
-    let top = barRect.top + Math.min(14, Math.max(0, barRect.height * 0.12));
+    let top = barRect.top + Math.min(16, Math.max(0, barRect.height * 0.18));
     if (top + popoverRect.height > viewportHeight - margin) {
       top = viewportHeight - popoverRect.height - margin;
     }
@@ -426,7 +447,7 @@
   }
 
   function fitVerticalLabel(label, fullText, barHeight) {
-    const availableLength = Math.max(0, barHeight - 12);
+    const availableLength = Math.max(0, barHeight - 16);
     const context = fitVerticalLabel.context
       || (fitVerticalLabel.context = document.createElement("canvas").getContext("2d"));
     const computed = getComputedStyle(label);
@@ -438,6 +459,11 @@
     }
 
     const ellipsis = "…";
+    if (context.measureText(ellipsis).width > availableLength) {
+      label.textContent = "";
+      return;
+    }
+
     let low = 0;
     let high = fullText.length;
 
@@ -451,74 +477,9 @@
       }
     }
 
-    label.textContent = low > 0 ? `${fullText.slice(0, low).trimEnd()}${ellipsis}` : ellipsis;
-  }
-
-  function createImageTile(filename, companyName, url) {
-    const tile = url ? document.createElement("a") : document.createElement("div");
-    tile.className = "timeline-popover__image";
-
-    if (url) {
-      configureExternalLink(tile, url);
-      tile.setAttribute("aria-label", `${companyName} in neuem Tab öffnen`);
-    }
-
-    const image = document.createElement("img");
-    image.src = `${CONFIG.imageBaseUrl}${encodeURIComponent(filename).replaceAll("%2F", "/")}`;
-    image.alt = companyName;
-    image.loading = "lazy";
-
-    const missingText = document.createElement("span");
-    missingText.className = "timeline-popover__image-missing";
-    missingText.textContent = "Bild nicht verfügbar";
-    missingText.hidden = true;
-
-    image.addEventListener("load", () => {
-      tile.classList.remove("is-missing");
-      missingText.hidden = true;
-    });
-
-    image.addEventListener("error", () => {
-      image.remove();
-      tile.classList.add("is-missing");
-      missingText.hidden = false;
-    });
-
-    tile.append(image, missingText);
-    return tile;
-  }
-
-  function configureExternalLink(element, url) {
-    if (url) {
-      element.href = url;
-      element.target = "_blank";
-      element.rel = "noopener noreferrer";
-      element.classList.add("is-link");
-      element.removeAttribute("aria-disabled");
-    } else {
-      element.removeAttribute("href");
-      element.removeAttribute("target");
-      element.removeAttribute("rel");
-      element.classList.remove("is-link");
-      element.setAttribute("aria-disabled", "true");
-    }
-  }
-
-  function normalizeExternalUrl(value) {
-    let candidate = (value || "").trim();
-    if (!candidate) return "";
-
-    if (!/^[a-z][a-z\d+.-]*:/i.test(candidate)) {
-      candidate = `https://${candidate}`;
-    }
-
-    try {
-      const parsed = new URL(candidate);
-      return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
-    } catch {
-      console.warn("Ungültige URL ignoriert:", value);
-      return "";
-    }
+    label.textContent = low > 0
+      ? `${fullText.slice(0, low).trimEnd()}${ellipsis}`
+      : ellipsis;
   }
 
   function formatPeriod(item) {
@@ -534,12 +495,31 @@
     }).format(date);
   }
 
+  function normalizeUrl(value) {
+    const raw = (value || "").trim();
+    if (!raw) return "";
+
+    const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(raw)
+      ? raw
+      : `https://${raw}`;
+
+    try {
+      const url = new URL(candidate);
+      return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+    } catch {
+      console.warn("Ungültige URL ignoriert:", raw);
+      return "";
+    }
+  }
+
   function parseDate(value) {
     if (!value) return null;
     const match = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!match) return null;
 
-    const [, year, month, day] = match.map(Number);
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
     const date = new Date(year, month - 1, day);
 
     if (
@@ -570,6 +550,13 @@
     return result;
   }
 
+  function encodePath(path) {
+    return path
+      .split("/")
+      .map((part) => encodeURIComponent(part))
+      .join("/");
+  }
+
   function cssNumber(styles, propertyName, fallback) {
     const parsed = Number.parseFloat(styles.getPropertyValue(propertyName));
     return Number.isFinite(parsed) ? parsed : fallback;
@@ -580,7 +567,7 @@
   }
 
   /**
-   * Robuster CSV/TSV-Parser mit Unterstützung für:
+   * CSV-/TSV-Parser mit Unterstützung für:
    * - Anführungszeichen
    * - escaped quotes ("")
    * - Zeilenumbrüche innerhalb eines Feldes
@@ -619,7 +606,6 @@
 
     row.push(field);
     if (row.some((cell) => cell.trim() !== "")) matrix.push(row);
-
     if (!matrix.length) return [];
 
     const headers = matrix[0].map((header) => header.trim());

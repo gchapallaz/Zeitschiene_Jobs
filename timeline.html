@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Eingebettete Lebenslauf-Zeitschiene">
+  <title>Lebenslauf-Zeitschiene</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="timeline-embed-page">
+  <main class="page-shell">
+    <section class="timeline-card" aria-label="Vertikale Lebenslauf-Zeitschiene">
+      <div class="timeline-scroll" id="timelineScroll">
+        <div class="timeline" id="timeline" aria-live="polite">
+          <div class="timeline__status" id="timelineStatus">Zeitschiene wird geladen …</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="timeline-popover" id="timelinePopover" role="dialog" aria-hidden="true">
+    <a
+      class="timeline-popover__image-link"
+      id="popoverImageLink"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Website in neuem Tab öffnen"
+    >
+      <span class="timeline-popover__image-frame" id="popoverImageFrame">
+        <img class="timeline-popover__image" id="popoverImage" alt="">
+        <span class="timeline-popover__image-placeholder" id="popoverImagePlaceholder">Bild</span>
+      </span>
+    </a>
+
+    <h2 class="timeline-popover__company">
+      <a id="popoverCompanyLink" target="_blank" rel="noopener noreferrer"></a>
+    </h2>
+    <p class="timeline-popover__period" id="popoverPeriod"></p>
+    <p class="timeline-popover__description" id="popoverDescription"></p>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

@@ -24,9 +24,21 @@
   </main>
 
   <div class="timeline-popover" id="timelinePopover" role="dialog" aria-hidden="true">
-    <div class="timeline-popover__images" id="popoverImages"></div>
+    <a
+      class="timeline-popover__image-link"
+      id="popoverImageLink"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Website in neuem Tab öffnen"
+    >
+      <span class="timeline-popover__image-frame" id="popoverImageFrame">
+        <img class="timeline-popover__image" id="popoverImage" alt="">
+        <span class="timeline-popover__image-placeholder" id="popoverImagePlaceholder">Bild</span>
+      </span>
+    </a>
+
     <h2 class="timeline-popover__company">
-      <a id="popoverCompanyLink"></a>
+      <a id="popoverCompanyLink" target="_blank" rel="noopener noreferrer"></a>
     </h2>
     <p class="timeline-popover__period" id="popoverPeriod"></p>
     <p class="timeline-popover__description" id="popoverDescription"></p>

@@ -1,5 +1,7 @@
 :root {
-  /* ---------- Grundlayout ---------- */
+  /* =========================================================
+     Grundlayout
+     ========================================================= */
   --page-max-width: 1180px;
   --page-padding: clamp(16px, 3vw, 40px);
   --timeline-pixels-per-month: 5.5px;
@@ -9,16 +11,21 @@
   --timeline-column-gap: 11px;
   --timeline-axis-width: 62px;
   --timeline-min-bar-height: 18px;
-  --popover-bar-label-reveal: 30px;
+  --timeline-popover-width: 340px;
+  --timeline-popover-visible-bar-strip: 28px;
 
-  /* ---------- Farben nach Typ ---------- */
+  /* =========================================================
+     Farben nach Typ
+     ========================================================= */
   --color-self-employed: #BAAC86;
   --color-study: #8686BA;
   --color-internship: #6F6F9A;
   --color-job: #BA86A5;
   --color-civil-service: #829A6F;
 
-  /* ---------- Firmenname auf Balken ---------- */
+  /* =========================================================
+     Firmenname auf dem Balken
+     ========================================================= */
   --bar-company-font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --bar-company-font-size: 0.82rem;
   --bar-company-font-style: normal;
@@ -26,26 +33,28 @@
   --bar-company-letter-spacing: 0.015em;
   --bar-company-color: #171717;
 
-  /* ---------- Hover: generelle Schrift ---------- */
+  /* =========================================================
+     Hover: generelle Schrift
+     ========================================================= */
   --hover-font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --hover-font-style: normal;
   --hover-text-color: #252525;
 
-  /* ---------- Hover: Firmenname ---------- */
+  /* Hover: Firmenname */
   --hover-company-font-family: var(--hover-font-family);
   --hover-company-font-size: 1.08rem;
   --hover-company-font-style: normal;
   --hover-company-font-weight: 750;
   --hover-company-color: #151515;
 
-  /* ---------- Hover: Zeitraum ---------- */
+  /* Hover: Zeitraum */
   --hover-period-font-family: var(--hover-font-family);
   --hover-period-font-size: 0.85rem;
   --hover-period-font-style: normal;
   --hover-period-font-weight: 550;
   --hover-period-color: #6c6c74;
 
-  /* ---------- Hover: Beschreibung ---------- */
+  /* Hover: Beschreibung */
   --hover-description-font-family: var(--hover-font-family);
   --hover-description-font-size: 0.92rem;
   --hover-description-font-style: normal;
@@ -53,7 +62,9 @@
   --hover-description-line-height: 1.5;
   --hover-description-color: #3d3d43;
 
-  /* ---------- Oberflächen ---------- */
+  /* =========================================================
+     Oberflächen
+     ========================================================= */
   --page-background: #f5f5f3;
   --card-background: #ffffff;
   --grid-color: rgba(25, 25, 25, 0.09);
@@ -121,6 +132,7 @@ h1 {
 }
 
 .timeline-scroll {
+  position: relative;
   overflow-x: auto;
   overflow-y: visible;
   overscroll-behavior-inline: contain;
@@ -139,12 +151,15 @@ h1 {
 }
 
 .timeline__axis {
-  position: absolute;
-  inset: 0 auto 0 0;
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 10;
   width: var(--timeline-axis-width);
-  z-index: 4;
-  background: linear-gradient(90deg, #fff 78%, rgba(255, 255, 255, 0));
+  height: 100%;
+  background: linear-gradient(90deg, #fff 82%, rgba(255, 255, 255, 0));
   border-right: 1px solid var(--border-color);
+  pointer-events: none;
 }
 
 .timeline__year-label {
@@ -169,6 +184,7 @@ h1 {
     var(--grid-color) 0 5px,
     transparent 5px 10px
   );
+  pointer-events: none;
 }
 
 .timeline__canvas {
@@ -188,8 +204,8 @@ h1 {
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 5px 14px rgba(0, 0, 0, 0.06);
   cursor: pointer;
-  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
   touch-action: manipulation;
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
 }
 
 .timeline-bar:hover,
@@ -215,17 +231,10 @@ h1 {
   font-weight: var(--bar-company-font-weight);
   letter-spacing: var(--bar-company-letter-spacing);
   line-height: 1;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-}
-
-.timeline-bar--compact .timeline-bar__label {
-  left: 5px;
-  bottom: 5px;
-  max-height: calc(100% - 10px);
-  font-size: 0.72rem;
 }
 
 .timeline-bar[data-type="Selbständig"] { background: var(--color-self-employed); }
@@ -237,14 +246,14 @@ h1 {
 .timeline-popover {
   position: fixed;
   z-index: 1000;
-  width: min(330px, calc(100vw - 24px));
-  max-height: min(620px, calc(100vh - 24px));
+  width: min(var(--timeline-popover-width), calc(100vw - 24px));
+  max-height: min(680px, calc(100vh - 24px));
   padding: 14px;
   overflow-y: auto;
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  background: rgba(255, 255, 255, 0.985);
+  background: rgba(255, 255, 255, 0.99);
   border: 1px solid var(--border-color);
   border-radius: 14px;
   box-shadow: var(--popover-shadow);
@@ -263,62 +272,54 @@ h1 {
   transform: translateY(0) scale(1);
 }
 
-.timeline-popover__images {
+.timeline-popover__image-link {
   display: block;
   margin-bottom: 14px;
+  color: inherit;
+  text-decoration: none;
 }
 
-.timeline-popover__images:empty {
-  display: none;
+.timeline-popover__image-link:not([href]) {
+  cursor: default;
 }
 
-.timeline-popover__image {
+.timeline-popover__image-frame {
   position: relative;
   display: block;
   width: 100%;
   min-height: 150px;
-  max-height: 240px;
   overflow: hidden;
-  color: inherit;
-  text-decoration: none;
   background: #efefed;
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 9px;
 }
 
-.timeline-popover__image.is-link {
-  cursor: pointer;
-}
-
-.timeline-popover__image.is-link:hover,
-.timeline-popover__image.is-link:focus-visible {
-  outline: 2px solid rgba(20, 20, 20, 0.45);
-  outline-offset: 2px;
-}
-
-.timeline-popover__image img {
+.timeline-popover__image {
   display: block;
   width: 100%;
-  height: 100%;
-  min-height: 150px;
-  max-height: 240px;
+  max-height: 290px;
   object-fit: contain;
   background: #fff;
 }
 
-.timeline-popover__image.is-missing {
-  display: grid;
-  place-items: center;
+.timeline-popover__image[hidden] {
+  display: none;
 }
 
-.timeline-popover__image-missing {
-  padding: 24px;
+.timeline-popover__image-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   color: #919196;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-align: center;
   text-transform: uppercase;
+}
+
+.timeline-popover__image-placeholder[hidden] {
+  display: none;
 }
 
 .timeline-popover__company {
@@ -336,15 +337,10 @@ h1 {
   text-decoration: none;
 }
 
-.timeline-popover__company a.is-link {
-  cursor: pointer;
-}
-
-.timeline-popover__company a.is-link:hover,
-.timeline-popover__company a.is-link:focus-visible {
+.timeline-popover__company a[href]:hover,
+.timeline-popover__company a[href]:focus-visible,
+.timeline-popover__image-link[href]:focus-visible .timeline-popover__image-frame {
   text-decoration: underline;
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.15em;
   outline: none;
 }
 
@@ -369,6 +365,30 @@ h1 {
   white-space: pre-line;
 }
 
+/* =========================================================
+   Reduzierte Google-Sites-Einbettung: timeline.html
+   ========================================================= */
+body.timeline-embed-page {
+  background: transparent;
+}
+
+.timeline-embed-page .page-shell {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline-embed-page .timeline-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.timeline-embed-page .timeline-scroll {
+  scrollbar-gutter: auto;
+}
+
 @media (max-width: 700px) {
   :root {
     --timeline-bar-min-width: 58px;
@@ -376,14 +396,23 @@ h1 {
     --timeline-track-gap: 4px;
     --timeline-column-gap: 8px;
     --timeline-axis-width: 52px;
+    --timeline-popover-width: 310px;
   }
 
   .page-shell {
     padding-inline: 12px;
   }
 
+  .timeline-embed-page .page-shell {
+    padding: 0;
+  }
+
   .timeline-card {
     border-radius: 13px;
+  }
+
+  .timeline-embed-page .timeline-card {
+    border-radius: 0;
   }
 
   .timeline-bar__label {
