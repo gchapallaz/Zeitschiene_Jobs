@@ -1,0 +1,16 @@
+Column	ID	Type	CompanyName	CompanyShort	Start	End	Description	Images	URL
+1	STP_A	Job	STP Architekten	STP	2000-07-01	2001-12-31	Freie Mitarbeit bei STP Architekten und Bauart, Berlin Städtebaulicher Entwurf für eine Gartenstadt mit 175 Häusern, Berlin-Treptow Aufmass Ehemalige Polizeiwache an der Emanuelkirchstrasse, Berlin-Mitte Realisierungswettbewerb Otto-Hahn Oberschule, Berlin	Logo_STP.png	https://www.stp-architekten.de/
+1	ADL	Job	Daniel Libeskind	ADL	2002-08-01	2009-12-31	Architekt bei Architekt Daniel Libeskind AG, Zürich	Logo_ADL.png	https://libeskind.com/
+1	SE	Job	Spillmann Echsle Architekten AG	SE	2010-01-01	2013-09-30	Architekt bei Spillmann Echsle Architekten, Zürich	Logo_SE.png	
+1	DSA	Job	Dietrich Schwarz Architekten AG	DSA	2013-10-01	2017-09-30	Mitglied der Geschäftsleitung bei Dietrich Schwarz Architekten AG, Zürich	Logo_DSA.png	https://www.schwarz-architekten.com/
+1	SP	Job	Swiss Property AG	SP	2017-10-15	2023-09-30	Swiss property	Logo_SP.png	https://www.swiss-property.ch/de/
+1	Amenti	Job	Amenti AG	Amenti	2018-04-01		Software entwicklung Amenti AG	Logo_Amenti.png	https://www.amenti.ch/
+3	MvS	Praktikum	Meyer van Shooten architekten BV	MVSA	1999-08-01	2000-02-29	Praktikum, Meyer en Van Schooten Architekten, Amsterdam Städtebau für 124 Wohnhäuser Goot Roombeek, Enschede 1:1 Untersuchungen für die Glasfassaden der Übersetzungsbüro, Amstelveen Fahrrad- und Fußgängerbrücke Westerdoksluis, Amsterdam Städtebau Wettbewerb Cornelis Douwesterrein, Amsterdam-Nord	Logo_MvS.png	https://mvsa-architects.com/en/
+3	STP_P	Praktikum	STP Architekten	STP	2000-03-15	2000-07-31	Praktikum, STP Architekten, Berlin Wettbewerb Neubau der Bereichsbibliothek Südstadt für die Uni Rostock Entwurfsstudie Wohnhäuser in der Hagenstrasse, Berlin-Grunewald Wettbewerb Wohn- und Geschäftshäuser Kollwitzstr., Berlin-Prenzlauer Berg  Wettbewerb Kindertagesstätte Jerusalemerstrasse, Berlin-Mitte, engere Wahl Dachgeschossausbauten Geschwister-Scholl-Strasse, Berlin-Mitte	Logo_STP.png	https://www.stp-architekten.de/
+2	CLARC_Selbst	Selbständig	CLARC Architekten	CLARC	2004-01-01	2012-12-31	Selbständige arbeiten	Logo_clarc.png	https://www.clarc.ch/
+2	GC_Selbst	Selbständig	GC	GC	2004-01-01	2024-12-31	Selbständige arbeiten	Logo_GC.png	www.chapallaz.ch
+3	PL_Selbst	Selbständig	Petit Laszlo GmbH	PL	2013-01-01	2018-06-30	Mitinhaber Petit Laszlo GmbH	Logo_PL.png	https://petitlaszlo.com/
+3	EPFL	Studium	Ecole polytechnique fédérale de Lausanne	EPFL	1996-09-01	1999-07-15	Architekturstudium an der ETH Lausanne	Logo_EPFL.png	https://www.epfl.ch/de/
+3	TU	Studium	TU Berlin	TU	2000-09-01	2001-07-01	Austauschjahr an der TU Berlin	Logo_TU.png	
+3	EPFL_Dipl	Studium	Ecole polytechnique fédérale de Lausanne	EPFL	2001-09-01	2002-05-31	Diplomarbeit an der ETH Lausanne	Logo_EPFL.png	https://www.epfl.ch/de/
+3	VD_SB	Zivildienst	Service des bâtiments de l'état de vaud	VD	2003-02-01	2003-06-30	Zivildienst beim Service des bâtiments de l’Etat de Vaud, Lausanne Herstellung von CAD Richtlinien und Digitalisierung von Bestandsplänen	Logo_VD.png	https://www.vd.ch/deiep/dgip
