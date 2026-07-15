@@ -489,10 +489,8 @@
   }
 
   function formatMonthYear(date) {
-    return new Intl.DateTimeFormat("de-CH", {
-      month: "2-digit",
-      year: "2-digit",
-    }).format(date);
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    return `${month}.${date.getFullYear()}`;
   }
 
   function normalizeUrl(value) {
